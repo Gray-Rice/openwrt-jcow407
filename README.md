@@ -29,6 +29,8 @@ recovery path, so do not erase it.
 
 ## Read this first (disclaimers)
 
+
+> [!CAUTION]
 > **Flashing custom firmware can permanently brick your router and will void its warranty.**
 > You proceed entirely at your own risk.
 

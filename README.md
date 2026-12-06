@@ -483,6 +483,22 @@ Future upgrades use the `sysupgrade.bin` from LuCI or `sysupgrade -n <file>`.
 - **OpenWrt Project** and all kernel/platform contributors for the upstream EcoNet/Airoha
   EN7528 support.
 
+### xPON / OMCI
+
+- **[Matheus Sampaio Queiroga (@Sirherobrine23)](https://github.com/Sirherobrine23)** —
+  the main author of the downstream Airoha/EcoNet xPON work: the
+  [`airoha_all`](https://sirherobrine23.com.br/airoha/kernel.git) kernel tree,
+  `net/xpon`, `net/omci`, the Airoha xPON PHY/optical frontend support,
+  `xpon-agent`, `luci-app-xpon`, and the related OpenWrt device bring-up.
+- **OpenWrt PR [#20104](https://github.com/openwrt/openwrt/pull/20104)**
+  (*airoha: Add many devices and enable drivers and draft xPON driver*) — the upstream
+  integration point for the Airoha/EcoNet xPON stack.
+- The contributors to the downstream `airoha_en7523_all` patch series, including the
+  xPON/OMCI, Airoha Ethernet, EN7571 BOSA and OLT-interoperability work. The xPON draft
+  also builds on earlier work by **Merbanan** and other Linux xPON/OMCI contributors.
+- **EcoNet / Airoha** for the EN7528, EN7571 and related hardware documentation used by
+  the downstream drivers.
+
 ---
 
 ## License

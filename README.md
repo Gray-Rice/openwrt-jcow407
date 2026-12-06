@@ -239,6 +239,17 @@ sudo chown -R "$(id -u):$(id -g)" bin build_dir staging_dir
 `HOME=/tmp` gives git a writable home. On Windows, run this inside WSL2 — a case-sensitive
 filesystem is mandatory.
 
+> **Do not mix a normal-user build with a previous `unshare -r` build.** Fake-root builds
+> can leave source files owned by `nobody`; a later normal build then fails while
+> re-extracting with `tar: Cannot open: File exists` /
+> `tar: Cannot utime: Operation not permitted`. Fix it with:
+>
+> ```sh
+> rm -rf build_dir
+> ```
+>
+> or run the build in the root container described above.
+
 If you already have Docker and want a prebuilt toolchain image, the OpenWrt buildworker
 works the same way:
 

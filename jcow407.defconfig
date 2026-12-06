@@ -1,12 +1,21 @@
-CONFIG_TARGET_econet=y
-CONFIG_TARGET_econet_en7528=y
-CONFIG_TARGET_econet_en7528_DEVICE_jiofiber_jcow407=y
+# JCOW407 on the Airoha EN7528 target with the out-of-tree Airoha xPON kernel.
+# The upstream OpenWrt kernel does not carry the xPON/OMCI drivers, so this
+# build intentionally uses Matheus Sampaio Queiroga's kernel tree.
+CONFIG_TARGET_airoha=y
+CONFIG_TARGET_airoha_en7528=y
+CONFIG_TARGET_airoha_en7528_DEVICE_jiofiber_jcow407=y
+
+# External kernel carrying net/xpon, net/omci, the EN7528 xPON MAC/PHY,
+# the EN7571 optical frontend and the EN7528 net/airoha Ethernet driver.
+CONFIG_DEVEL=y
+CONFIG_KERNEL_GIT_CLONE_URI="https://sirherobrine23.com.br/airoha/kernel.git"
+CONFIG_KERNEL_GIT_REF="airoha_all"
 
 # Image Configuration
 CONFIG_IMAGEOPT=y
 CONFIG_VERSIONOPT=y
 CONFIG_VERSION_DIST="OpenWrt"
-CONFIG_VERSION_NUMBER="25.12-jcow407-econet"
+CONFIG_VERSION_NUMBER="25.12-jcow407-airoha"
 CONFIG_VERSION_CODE_FILENAMES=y
 CONFIG_VERSION_FILENAMES=y
 
@@ -22,11 +31,16 @@ CONFIG_PACKAGE_luci-app-package-manager=y
 CONFIG_PACKAGE_luci-ssl=y
 CONFIG_PACKAGE_luci-proto-ipv6=y
 CONFIG_PACKAGE_luci-proto-ppp=y
+CONFIG_PACKAGE_luci-app-xpon=y
 CONFIG_PACKAGE_uhttpd=y
 CONFIG_PACKAGE_uhttpd-mod-ubus=y
 CONFIG_PACKAGE_rpcd=y
 CONFIG_PACKAGE_rpcd-mod-iwinfo=y
 CONFIG_PACKAGE_libatomic=y
+
+# xPON / OMCI
+CONFIG_PACKAGE_xpon-agent=y
+CONFIG_PACKAGE_airoha-en7571-firmware=y
 
 # Wireless & Firmware
 CONFIG_PACKAGE_kmod-mt7603=y

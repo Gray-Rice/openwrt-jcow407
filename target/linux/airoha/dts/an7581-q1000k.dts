@@ -210,6 +210,10 @@
 	status = "disabled";
 };
 
+&pon_pcs {
+	status = "okay";
+};
+
 &gdm2 {
 	status = "disabled";
 };

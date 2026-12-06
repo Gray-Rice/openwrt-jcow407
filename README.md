@@ -3,8 +3,15 @@
 # OpenWrt for the Jio Skyworth JCOW407 (JCOW407-IN)
 
 This branch adds and builds OpenWrt for the **JioFiber Skyworth JCOW407 / JCOW407-IN**
-optical network router (EcoNet **EN7528**). It is a router/AP build: LAN switching, both
-Wi-Fi radios and WireGuard work, while the GPON/OMCI stack is *not* included.
+optical network router (EcoNet **EN7528**). It targets the **Airoha EN7528 subtarget** and
+builds the out-of-tree Airoha/EcoNet xPON stack, so the GPON WAN is available in addition
+to LAN switching, both Wi-Fi radios and WireGuard.
+
+The xPON/OMCI drivers are not in the upstream OpenWrt kernel yet. The `airoha` branch
+therefore builds against Matheus Sampaio Queiroga's
+[`airoha_all`](https://sirherobrine23.com.br/airoha/kernel.git) kernel tree. The previous
+`econet` target/defconfig is kept as `jcow407-econet.defconfig` for reference and for
+running without GPON.
 
 The device has two flash banks. OpenWrt is written to **bank 0 (`tclinux`)** and the stock
 Jio firmware stays untouched in **bank 1 (`tclinux_slave`)**. That second bank is your
@@ -41,7 +48,7 @@ recovery path, so do not erase it.
 - **Back up every MTD partition before writing anything.** Without a dump you have no
   recovery if you have also damaged bank 1.
 - **Never** write to `bootloader`, `romfile`, or `tclinux_slave`. Write **only** `tclinux`
-  (bank 0). Keeping bank 2 stock is what makes the device recoverable.
+  (bank 0). Keeping bank 1 stock is what makes the device recoverable.
 - Opening the case and using UART means **3.3 V logic only**. Do **not** connect VCC.
 - No warranty of any kind is provided. See [License](#license).
 
@@ -53,15 +60,20 @@ Status of the build on this branch:
 
 | Feature | Status |
 |---|---|
-| LuCI web interface | **Working**,reachable at `http://192.168.1.1` |
+| LuCI web interface | **Working**, reachable at `http://192.168.1.1` |
 | Memory | **Working**, full RAM usable (no highmem truncation) |
 | LAN | **Working**, `lan1`–`lan4` at 1 GbE through the DSA switch |
 | Wi-Fi | **Working**, 2.4 GHz (MT7603E) and 5 GHz (MT7615E/MT7663) |
-| GPON / OMCI | **Work in progress**, not in this build |
+| GPON / OMCI | **Working** (bring-up; not yet tested on a live Jio connection) |
+| EPON | **Untested** |
+| Optical module | Airoha EN7571 BOSA (`airoha-en7571-firmware`) |
 
-**GPON is not available yet.** The xPON/OMCI stack will be added once the upstream work is
-finished and released. Until then this firmware is a router/AP only: use it behind another
-ONT, or as a LAN/Wi-Fi router with an Ethernet WAN, not as a replacement ONT on a Jio line.
+**GPON is working on this branch, but it has not been tested with a Jio connection.**
+The downstream `net/xpon` + `net/omci` stack and the Airoha EN7571 optical frontend are
+up and `pon0` registers; live JioFiber OLT provisioning (GPON serial, password, OMCI
+profile) has not been verified. EPON support is present in the same stack but is
+**untested**. The stock Jio firmware in bank 1 remains the recovery path. If you only want
+a router/AP without GPON, build `jcow407-econet.defconfig` instead.
 
 ---
 
@@ -77,7 +89,7 @@ ONT, or as a LAN/Wi-Fi router with an Ethernet WAN, not as a replacement ONT on 
 | Wi-Fi 2.4 GHz | MediaTek MT7603E (802.11b/g/n, 2×2) |
 | Wi-Fi 5 GHz | MediaTek MT7615E / MT7663 (802.11a/n/ac) |
 | USB | USB 2.0 / 3.0 host |
-| PON | EcoNet xPON + EN7571 BOSA (not used by this build) |
+| PON | EcoNet xPON MAC + Airoha EN7571 BOSA (`pon0`) |
 | LEDs / buttons | RGB status LED (red GPIO 2, green GPIO 3, blue GPIO 4), reset GPIO 0, WPS GPIO 1 |
 
 ### Flash layout (do not get this wrong)
@@ -200,7 +212,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
 RUN apt-get update && apt-get install -y --no-install-recommends \
       bc bsdextrautils build-essential ca-certificates clang file flex bison \
       g++ gawk gettext git libelf-dev libncurses-dev libssl-dev \
-      python3 python3-setuptools rsync unzip wget zlib1g-dev && \
+      python3 python3-dev python3-setuptools rsync swig unzip wget zlib1g-dev && \
     rm -rf /var/lib/apt/lists/*
 WORKDIR /src
 ```
@@ -237,8 +249,8 @@ Then follow [Compile](#compile) inside the container.
 ```sh
 sudo apt-get update
 sudo apt-get install -y build-essential clang flex bison gawk gettext git \
-  libncurses-dev libssl-dev python3 python3-setuptools rsync unzip wget \
-  zlib1g-dev file libelf-dev subversion bc bsdextrautils ca-certificates
+  libncurses-dev libssl-dev python3 python3-dev python3-setuptools rsync swig \
+  unzip wget zlib1g-dev file libelf-dev subversion bc bsdextrautils ca-certificates
 ```
 
 ### Compile
@@ -261,11 +273,13 @@ make -j"$(nproc)"
 
 If a parallel build fails, re-run serially for readable errors: `make -j1 V=s`.
 
-The images land in `bin/targets/econet/en7528/`:
+The first build also clones the external `airoha_all` kernel tree; this can take a few
+minutes and needs network access to `sirherobrine23.com.br`. The images land in
+`bin/targets/airoha/en7528/`:
 
 ```
-openwrt-<version>-econet-en7528-jiofiber_jcow407-squashfs-tclinux.trx      # flash this
-openwrt-<version>-econet-en7528-jiofiber_jcow407-squashfs-sysupgrade.bin  # later upgrades
+openwrt-<version>-airoha-en7528-jiofiber_jcow407-squashfs-tclinux.trx      # flash this
+openwrt-<version>-airoha-en7528-jiofiber_jcow407-squashfs-sysupgrade.bin  # later upgrades
 ```
 
 Flash the **`.trx`** for the first install. The `sysupgrade.bin` is only for upgrading an
@@ -313,7 +327,7 @@ This is the fastest and least invasive path; no case opening and no UART adapter
    ```sh
    cd /tmp
    # use the exact filename from your build output
-   wget http://192.168.29.100:8000/openwrt-<version>-econet-en7528-jiofiber_jcow407-squashfs-tclinux.trx -O fw.trx
+   wget http://192.168.29.100:8000/openwrt-<version>-airoha-en7528-jiofiber_jcow407-squashfs-tclinux.trx -O fw.trx
    sha256sum fw.trx          # must match the build's sha256sums
    mtd -f write /tmp/fw.trx tclinux
    ```

@@ -1,0 +1,213 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+/dts-v1/;
+
+#include "en751221.dtsi"
+
+/ {
+	model = "TP-Link Archer VR1200v (v2)";
+	compatible = "tplink,archer-vr1200v-v2", "econet,en751221";
+
+	memory@0 {
+		device_type = "memory";
+		reg = <0x00000000 0x8000000>;
+	};
+
+	chosen {
+		stdout-path = "/serial@1fbf0000:115200";
+		linux,usable-memory-range = <0x00020000 0x07fe0000>;
+		rootdisk = <&firmware>;
+		bootargs = "console=ttyS0,115200 ubi.block=0,fit root=/dev/fit0 rootwait";
+	};
+};
+
+&spi0 {
+	nand: flash@0 {
+		compatible = "spi-nand";
+		reg = <0>;
+		spi-max-frequency = <25000000>;
+		spi-rx-bus-width = <2>;
+		spi-tx-bus-width = <1>;
+		nand-ecc-engine = <&nand>;
+
+		partitions: partitions {
+			compatible = "fixed-partitions";
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			partition@0 {
+				label = "u-boot";
+				reg = <0x0 0x100000>;
+				read-only;
+			};
+
+			partition@1c0000 {
+				compatible = "linux,ubi";
+				label = "ubi";
+				reg = <0x1c0000 0x3c80000>;
+
+				volumes {
+					ubi-volume-ubootenv {
+						volname = "ubootenv";
+
+						nvmem-layout {
+							compatible = "u-boot,env-redundant-bool";
+							env-size = <0x4000>;
+						};
+					};
+
+					ubi-volume-ubootenv2 {
+						volname = "ubootenv2";
+
+						nvmem-layout {
+							compatible = "u-boot,env-redundant-bool";
+							env-size = <0x4000>;
+						};
+					};
+
+					ubi-volume-oem {
+						volname = "oem";
+						read-only;
+
+						nvmem-layout {
+							compatible = "fixed-layout";
+							#address-cells = <1>;
+							#size-cells = <1>;
+
+							eeprom_misc_80000: eeprom@100000 {
+								/* MT7592 */
+								reg = <0x100000 0x200>;
+							};
+
+							eeprom_misc_a0000: eeprom@120000 {
+								/* MT7613BE */
+								reg = <0x120000 0x600>;
+							};
+
+							macaddr_misc_8f100: macaddr@cf100 {
+								compatible = "mac-base";
+								reg = <0xcf100 0x6>;
+								#nvmem-cell-cells = <1>;
+							};
+						};
+					};
+
+					ubi-volume-factory {
+						volname = "factory";
+						read-only;
+					};
+
+					firmware: ubi-volume-firmware {
+						volname = "fit";
+						compatible = "denx,uimage";
+					};
+				};
+			};
+
+			partition@3e40000 {
+				label = "unused";
+				reg = <0x3e40000 0x1a0000>;
+				read-only;
+			};
+
+			partition@3fe0000 {
+				label = "reserve";
+				reg = <0x3fe0000 0x20000>;
+				read-only;
+			};
+
+			partition@4000000 {
+				label = "openwrt_ubi";
+				reg = <0x4000000 0x34a0000>;
+				read-only;
+			};
+		};
+	};
+};
+
+&eth {
+	status = "okay";
+};
+
+&gdm1 {
+	status = "okay";
+
+	nvmem-cells = <&macaddr_misc_8f100 0>;
+	nvmem-cell-names = "mac-address";
+};
+
+&switch0 {
+	status = "okay";
+};
+
+&switch1 {
+	status = "okay";
+};
+
+&gsw_port0 {
+	label = "lan0";
+	status = "okay";
+};
+
+&gsw_port1 {
+	label = "lan1";
+	status = "okay";
+};
+
+&gsw_port2 {
+	label = "lan2";
+	status = "okay";
+};
+
+&gsw_port3 {
+	label = "lan3";
+	status = "okay";
+};
+
+&gsw_port4 {
+	label = "lan4";
+	status = "okay";
+};
+
+&gsw_phy1 {
+	status = "okay";
+};
+
+&gsw_phy2 {
+	status = "okay";
+};
+
+&gsw_phy3 {
+	status = "okay";
+};
+
+&gsw_phy4 {
+	status = "okay";
+};
+
+&pcie0 {
+	status = "okay";
+};
+
+&pcie1 {
+	status = "okay";
+};
+
+&pcie0_slot0 {
+	wifi@0,0 {
+		/* MT7592 */
+		compatible = "mediatek,mt76";
+		reg = <0x0000 0 0 0 0>;
+		nvmem-cells = <&eeprom_misc_80000>, <&macaddr_misc_8f100 1>;
+		nvmem-cell-names = "eeprom", "mac-address";
+	};
+};
+
+&pcie1_slot1 {
+	wifi@0,0 {
+		/* MT7613BE */
+		compatible = "mediatek,mt76";
+		reg = <0x0000 0 0 0 0>;
+		nvmem-cells = <&eeprom_misc_a0000>, <&macaddr_misc_8f100 2>;
+		nvmem-cell-names = "eeprom", "mac-address";
+	};
+};

@@ -474,6 +474,10 @@
 	status = "okay";
 };
 
+&pon_pcs {
+	status = "okay";
+};
+
 &gdm2 {
 	status = "okay";
 

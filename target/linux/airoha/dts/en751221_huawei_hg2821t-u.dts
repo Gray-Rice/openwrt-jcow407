@@ -1,0 +1,189 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+/dts-v1/;
+
+#include "en751221.dtsi"
+
+/ {
+	model = "Huawei HG2821T-U";
+	compatible = "huawei,hg2821t-u", "econet,en751221";
+
+	memory@0 {
+		device_type = "memory";
+		reg = <0x00000000 0x1c000000>;
+	};
+
+	chosen {
+		stdout-path = "/serial@1fbf0000:115200";
+		rootdisk = <&firmware>;
+		bootargs = "console=ttyS0,115200 ubi.block=0,fit root=/dev/fit0 rootwait";
+	};
+};
+
+&spi0 {
+	nand: flash@0 {
+		compatible = "spi-nand";
+		reg = <0>;
+		spi-max-frequency = <25000000>;
+		spi-rx-bus-width = <2>;
+		spi-tx-bus-width = <1>;
+		nand-ecc-engine = <&nand>;
+
+		partitions: partitions {
+			compatible = "fixed-partitions";
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			partition@0 {
+				label = "u-boot";
+				reg = <0x0 0x100000>;
+				read-only;
+			};
+
+			partition@200000 {
+				compatible = "linux,ubi";
+				label = "ubi";
+				reg = <0x200000 0x7800000>;
+
+				volumes {
+					ubi-volume-ubootenv {
+						volname = "ubootenv";
+
+						nvmem-layout {
+							compatible = "u-boot,env-redundant-bool";
+							env-size = <0x4000>;
+						};
+					};
+
+					ubi-volume-ubootenv2 {
+						volname = "ubootenv2";
+
+						nvmem-layout {
+							compatible = "u-boot,env-redundant-bool";
+							env-size = <0x4000>;
+						};
+					};
+
+					ubi-volume-oem {
+						volname = "oem";
+						read-only;
+					};
+
+					ubi-volume-factory {
+						volname = "factory";
+						read-only;
+					};
+
+					firmware: ubi-volume-firmware {
+						volname = "fit";
+						compatible = "denx,uimage";
+					};
+				};
+			};
+
+			partition@7a00000 {
+				label = "configuration_a";
+				reg = <0x7a00000 0x200000>;
+				read-only;
+			};
+
+			partition@7c00000 {
+				label = "configuration_b";
+				reg = <0x7c00000 0xa00000>;
+				read-only;
+			};
+
+			partition@8600000 {
+				label = "userlocalct";
+				reg = <0x8600000 0x400000>;
+				read-only;
+			};
+
+			partition@8a00000 {
+				label = "userdata";
+				reg = <0x8a00000 0x600000>;
+				read-only;
+			};
+
+			partition@9000000 {
+				label = "framework1";
+				reg = <0x9000000 0x800000>;
+				read-only;
+			};
+
+			partition@9800000 {
+				label = "framework2";
+				reg = <0x9800000 0x800000>;
+				read-only;
+			};
+
+			partition@a000000 {
+				label = "apps";
+				reg = <0xa000000 0x4a00000>;
+				read-only;
+			};
+
+			partition@ea00000 {
+				label = "reservearea";
+				reg = <0xea00000 0x100000>;
+				read-only;
+			};
+		};
+	};
+};
+
+&eth {
+	status = "okay";
+};
+
+&gdm1 {
+	status = "okay";
+};
+
+&switch0 {
+	status = "okay";
+};
+
+&switch1 {
+	status = "okay";
+};
+
+&gsw_port0 {
+	label = "lan0";
+	status = "okay";
+};
+
+&gsw_port1 {
+	label = "lan1";
+	status = "okay";
+};
+
+&gsw_port2 {
+	label = "lan2";
+	status = "okay";
+};
+
+&gsw_port3 {
+	label = "lan3";
+	status = "okay";
+};
+
+&gsw_port4 {
+	label = "lan4";
+	status = "okay";
+};
+
+&gsw_phy1 {
+	status = "okay";
+};
+
+&gsw_phy2 {
+	status = "okay";
+};
+
+&gsw_phy3 {
+	status = "okay";
+};
+
+&gsw_phy4 {
+	status = "okay";
+};

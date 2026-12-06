@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - jcow407
+      - airoha
     paths:
       - 'jcow407.defconfig'
       - 'target/linux/airoha/**'

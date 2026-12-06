@@ -222,22 +222,28 @@ Build the image and drop into a shell with the repository mounted:
 ```sh
 docker build -t owrt-build .
 docker run --rm -it \
-    -u "$(id -u):$(id -g)" \
     -e HOME=/tmp \
     -v "$PWD":/src -w /src \
     owrt-build bash
 ```
 
-`FORCE_UNSAFE_CONFIGURE=1` lets autoconf-based packages configure in a root-privileged
-build. Running with `-u` your UID keeps the build outputs owned by you, and `HOME=/tmp`
-gives git a writable home. On Windows, run this inside WSL2  a case-sensitive filesystem
-is mandatory.
+`FORCE_UNSAFE_CONFIGURE=1` lets autoconf-based packages configure. Run the container as
+root (the default) so `apk` can preserve package ownership. If you use `-u "$(id -u):$(id -g)"`
+and the build fails with `failed to preserve ... owner`, rerun as root or under
+`unshare -r`. After a root build, fix ownership from the host:
+
+```sh
+sudo chown -R "$(id -u):$(id -g)" bin build_dir staging_dir
+```
+
+`HOME=/tmp` gives git a writable home. On Windows, run this inside WSL2 — a case-sensitive
+filesystem is mandatory.
 
 If you already have Docker and want a prebuilt toolchain image, the OpenWrt buildworker
 works the same way:
 
 ```sh
-docker run --rm -it -u "$(id -u):$(id -g)" -e HOME=/tmp \
+docker run --rm -it -e HOME=/tmp \
     -e FORCE_UNSAFE_CONFIGURE=1 -v "$PWD":/src -w /src \
     ghcr.io/openwrt/buildbot/buildworker-v3.8.0:v9 bash
 ```
@@ -267,14 +273,17 @@ cp jcow407.defconfig .config
 make defconfig
 
 # 3. Fetch sources, then build
-make download -j"$(nproc)"
+# The external airoha_all kernel is cloned by the build; download failures here
+# are non-fatal.
+make download -j"$(nproc)" || true
 make -j"$(nproc)"
 ```
 
 If a parallel build fails, re-run serially for readable errors: `make -j1 V=s`.
 
 The first build also clones the external `airoha_all` kernel tree; this can take a few
-minutes and needs network access to `sirherobrine23.com.br`. The images land in
+minutes and needs network access to `sirherobrine23.com.br`. To pre-fetch and warm it
+before a full build, run `make target/linux/prepare`. The images land in
 `bin/targets/airoha/en7528/`:
 
 ```
@@ -289,10 +298,10 @@ already-running OpenWrt.
 
 A ready-made workflow is included at
 [`.github/workflows/build-jcow407.yml`](.github/workflows/build-jcow407.yml). It builds on a
-**Debian bookworm** container on every push to `jcow407` and on manual dispatch, then
+**Debian bookworm** container on every push to `airoha` and on manual dispatch, then
 uploads the images as a workflow artifact.
 
-1. Push this repository (branch `jcow407`) to GitHub.
+1. Push this repository (branch `airoha`) to GitHub.
 2. Open **Actions → Build JCOW407 OpenWrt → Run workflow** (or just push).
 3. Download `openwrt-jcow407-<run>` from the run's **Artifacts** section.
 

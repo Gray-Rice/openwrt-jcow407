@@ -7,6 +7,9 @@ FEATURES:=dt dt-overlay squashfs nand ramdisk gpio
 
 KERNEL_PATCHVER:=6.18
 
+# Small fixes applied on top of the external airoha_all kernel tree.
+KERNEL_EXTERNAL_PATCH_DIR:=$(TOPDIR)/target/linux/airoha/patches-external-$(KERNEL_PATCHVER)
+
 # Include the SoC configuration when editing this multi-architecture target.
 CONFIG_TARGET ?= subtarget
 

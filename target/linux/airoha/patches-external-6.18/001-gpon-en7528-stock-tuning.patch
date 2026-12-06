@@ -1,0 +1,28 @@
+diff --git a/drivers/net/ethernet/airoha/airoha_xpon.c b/drivers/net/ethernet/airoha/airoha_xpon.c
+index bb16d5e8..8b3ac84a 100644
+--- a/drivers/net/ethernet/airoha/airoha_xpon.c
++++ b/drivers/net/ethernet/airoha/airoha_xpon.c
+@@ -493,6 +493,14 @@ static int gpon_hw_prepare(struct airoha_xpon *p)
+ 				     p->data->gpon_sn_tx_power_mode);
+ 	}
+ 	gpon_wr(p, GPON_SN_MSG_CFG, sn_cfg);
++
++	if (p->data->version == econet_en7528) {
++		/* Stock JCOW407 GPON MAC tuning. */
++		gpon_wr(p, GPON_DBG_TX_SYNC_OFFSET, 0x00000003);
++		gpon_rmw(p, 0x40e4, 0xff, 0x0a);
++		gpon_rmw(p, 0x4200, BIT(26), 0);
++	}
++
+ 	gpon_program_sn(p);
+ 	gpon_load_aes_shadow(p, p->aes_key, 0);
+ 
+@@ -3002,7 +3010,7 @@ static const struct airoha_xpon_match_data en7528_xpon_data = {
+ 	.version = econet_en7528,
+ 	.gpon_fine_delay = 0x1c,
+ 	.gpon_rsp_time_activation = GPON_RSP_TIME_ACT_EN7528,
+-	.gpon_idle_gem_threshold = GPON_IDLE_GEM_THLD_DEFAULT,
++	.gpon_idle_gem_threshold = GPON_IDLE_GEM_THLD_EN7523,
+ 	.gpon_sn_tx_power_mode = GPON_SN_TX_POWER_MODE_LEGACY,
+ 	.gpon_reset_dbg_dly = true,
+ 	.mac_irq_via_eth = true,

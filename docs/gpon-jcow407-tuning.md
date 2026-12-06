@@ -79,12 +79,28 @@ so these values cannot be copied in blindly.
 | ME 266 GEM IWTP | GEM IWTP/802.1p mapper handling exists in `mib.c` | Verify the bottom-up linking case |
 | Debugfs dumper | PPE/WED debugfs only | Add GPON/QDMA1/FE dumper if needed |
 
+### Current imported subset
+
+`target/linux/airoha/patches-external-6.18/001-gpon-en7528-stock-tuning.patch`
+is applied to the external tree after it is cloned. It carries only the
+low-risk, directly mappable changes:
+
+- EN7528 `gpon_idle_gem_threshold` `0x1a`
+- EN7528 `GPON_DBG_TX_SYNC_OFFSET = 3`
+- `0x40e4[7:0] = 0x0a`
+- clear bit 26 of `0x4200`
+
+The QDMA congestion/DBA/rate-limiter, PSE threshold, GDMA2 VLAN and OMCI
+changes are **not** included yet; they need a hardware-tested port against the
+new driver/OMCI core.
+
 ### Important build note
 
 This repository uses `CONFIG_KERNEL_GIT_CLONE_URI` to build against the
-external `airoha_all` kernel. In that mode OpenWrt does **not** apply
-`target/linux/airoha/patches-6.18`. These fixes must therefore be carried
-either:
+external `airoha_all` kernel. In that mode OpenWrt does **not** apply the
+normal `target/linux/airoha/patches-6.18` directory. The external patch
+directory above is applied by `include/kernel-defaults.mk` after the external
+tree is extracted. Other fixes must therefore be carried either:
 
 1. in a small patch set applied to the external kernel tree after cloning, or
 2. directly in a fork of `airoha_all`, or

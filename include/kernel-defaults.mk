@@ -31,6 +31,7 @@ ifeq ($(strip $(CONFIG_EXTERNAL_KERNEL_TREE)),"")
   else
     define Kernel/Prepare/Default
 	$(LINUX_CAT) $(DL_DIR)/$(LINUX_SOURCE) | $(TAR) -C $(KERNEL_BUILD_DIR) $(TAR_OPTIONS)
+	$(if $(KERNEL_EXTERNAL_PATCH_DIR),$(call PatchDir,$(LINUX_DIR),$(KERNEL_EXTERNAL_PATCH_DIR),external/))
     endef
   endif
 else

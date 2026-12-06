@@ -1,0 +1,156 @@
+#!/bin/sh
+# JioFiber JCOW407 GPON identity / WAN configurator.
+#
+# The kernel reads the hardware GPON serial from the reservearea NVMEM cell;
+# this helper is for overriding the identity (clone) or explicitly selecting
+# the native hardware identity.
+
+. /lib/functions.sh 2>/dev/null
+. /lib/functions/system.sh 2>/dev/null
+
+BOARD=$(board_name 2>/dev/null)
+
+usage() {
+	cat <<EOF
+Usage: $0 {status|native|clone <GPON_SN> <WAN_MAC> [PLOAM_PASS] [SLID]}
+
+Commands:
+  status                            Show current xPON and WAN identity
+  native                            Use this router's hardware credentials
+  clone <SN> <MAC> [PASS] [SLID]    Use a subscribed router's credentials
+
+Examples:
+  $0 native
+  $0 clone SKYW12345678 AA:BB:CC:DD:EE:FF 00000001
+EOF
+	exit 1
+}
+
+normalize_mac() {
+	echo "$1" | tr 'a-f' 'A-F' | sed 's/[:-]//g' | sed 's/\(..\)/\1:/g; s/:$//'
+}
+
+mac_to_clientid() {
+	local hex
+	hex=$(echo "$1" | tr 'A-F' 'a-f' | sed 's/[:-]//g')
+	echo "01${hex}"
+}
+
+set_identity() {
+	local vendor="$1" serial="$2" password="$3" slid="$4"
+
+	uci set xpon.main.netdev='pon0'
+	uci set xpon.main.vendor_id="$vendor"
+	uci set xpon.main.equipment_id='ECONET'
+	uci set xpon.main.hw_version='RP0101'
+	uci set xpon.main.sw_version_0='JCOW407_R2.59.1'
+	uci set xpon.main.sw_version_1='JCOW407_R2.59.1'
+	uci set xpon.main.omcc_version='0xA0'
+	uci set xpon.main.olt_profile='nokia-alcl'
+	uci set xpon.main.olt_profile_force='nokia-alcl'
+	uci set xpon.main.omci_permissive='1'
+	uci set xpon.main.dying_gasp='1'
+
+	if [ -n "$serial" ]; then
+		uci set xpon.main.serial="$serial"
+	else
+		uci -q delete xpon.main.serial
+	fi
+	if [ -n "$password" ]; then
+		uci set xpon.main.password="$password"
+	else
+		uci -q delete xpon.main.password
+	fi
+	if [ -n "$slid" ]; then
+		uci set xpon.main.reg_id="$slid"
+	else
+		uci -q delete xpon.main.reg_id
+	fi
+}
+
+set_wan() {
+	local mac="$1"
+
+	uci set network.wan=interface
+	uci set network.wan.device='pon0.1015'
+	uci set network.wan.proto='dhcp'
+	uci set network.wan.hostname='*'
+	uci set network.wan.metric='10'
+
+	uci set network.wan6=interface
+	uci set network.wan6.device='pon0.1015'
+	uci set network.wan6.proto='dhcpv6'
+	uci set network.wan6.reqaddress='try'
+	uci set network.wan6.reqprefix='auto'
+
+	if [ -n "$mac" ]; then
+		uci set network.wan.macaddr="$mac"
+		uci set network.wan.vendorid="$mac"
+		uci set network.wan.clientid="$(mac_to_clientid "$mac")"
+	else
+		uci -q delete network.wan.macaddr
+		uci -q delete network.wan.vendorid
+		uci -q delete network.wan.clientid
+	fi
+}
+
+apply() {
+	uci commit xpon
+	uci commit network
+	uci commit dhcp
+
+	# xpon.agent auto-applies UCI changes; this makes it immediate.
+	xponctl apply >/dev/null 2>&1 || true
+	/etc/init.d/network restart
+}
+
+case "$BOARD" in
+jiofiber,jcow407|jiofiber,jcow414) ;;
+*)
+	echo "This router is not a JCOW407/JCOW414 (board: ${BOARD:-unknown})." >&2
+	exit 1
+	;;
+esac
+
+case "$1" in
+status)
+	echo "=== xPON configuration ==="
+	uci -q show xpon.main
+	echo
+	echo "=== WAN configuration ==="
+	uci -q show network.wan
+	;;
+native)
+	echo "[*] Using native hardware GPON serial and WAN MAC..."
+	WAN_MAC=$(cat /sys/class/net/pon0/address 2>/dev/null)
+	set_identity 'SKYW' '' '' ''
+	set_wan "${WAN_MAC:-}"
+	echo "[+] Hardware identity applied."
+	apply
+	;;
+clone)
+	[ -n "$2" ] && [ -n "$3" ] || usage
+	SN="$2"
+	RAW_MAC="$3"
+	PASS="${4:-00000001}"
+	SLID="${5:-}"
+	MAC=$(normalize_mac "$RAW_MAC")
+	VENDOR=$(echo "$SN" | cut -c1-4)
+	[ -n "$VENDOR" ] || VENDOR='SKYW'
+
+	echo "[*] Applying subscribed identity:"
+	echo "    GPON SN:    $SN"
+	echo "    Vendor ID:  $VENDOR"
+	echo "    WAN MAC:    $MAC"
+	echo "    PLOAM pass: $PASS"
+	[ -n "$SLID" ] && echo "    SLID:       $SLID"
+
+	set_identity "$VENDOR" "$SN" "$PASS" "$SLID"
+	set_wan "$MAC"
+	echo "[+] Applied. Reloading network and xPON..."
+	apply
+	;;
+*)
+	usage
+	;;
+esac

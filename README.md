@@ -447,6 +447,41 @@ Else:
 
 ---
 
+## JioFiber GPON identity
+
+The first-boot defaults target the stock JCOW407/JioFiber identity:
+
+- vendor ID `SKYW`, equipment ID `ECONET`
+- hardware version `RP0101`
+- software version `JCOW407_R2.59.1`
+- OMCC version `0xA0`
+- OLT interoperability profile `nokia-alcl` (forced)
+- WAN on `pon0.1015` (DHCP + DHCPv6, hostname `*`)
+
+The hardware GPON serial is read from the stock `reservearea` NVMEM cell at
+`0x14029c`. The unit-specific PLOAM password / SLID and WAN MAC can be set with the
+included helper:
+
+```sh
+# Use the hardware serial and pon0 MAC
+jiofiber-config native
+
+# Or clone a subscribed router
+jiofiber-config clone SKYW12345678 AA:BB:CC:DD:EE:FF 00000001 [SLID]
+
+# Show the current identity
+jiofiber-config status
+```
+
+`clone` maps the optional 4th argument to the PLOAM password and the optional 5th
+argument to the OMCI/registration ID (SLID). The WAN DHCP Option 60/61 values are
+derived from the WAN MAC.
+
+> GPON bring-up is working, but it has not yet been verified against a live Jio
+> connection. EPON is present in the same stack but untested.
+
+---
+
 ## First boot and verification
 
 After the first boot, OpenWrt comes up at **http://192.168.1.1** with DHCP on `lan1`–`lan4`.

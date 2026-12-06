@@ -124,3 +124,12 @@
 	active-low;
 	status = "okay";
 };
+
+/*
+ * JioFiber JCOW407 stock identity. The GPON serial is read from the
+ * reservearea NVMEM cell (0x14029c) in en7528_jiofiber.dtsi; the UCI
+ * identity written by /usr/sbin/jiofiber-config takes precedence when set.
+ */
+&xpon {
+	omci-vendor-id = "SKYW";
+};

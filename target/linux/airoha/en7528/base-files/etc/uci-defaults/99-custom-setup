@@ -1,0 +1,74 @@
+#!/bin/sh
+# JCOW407 first-boot defaults (JioFiber / Nokia ALCL OLT).
+#
+# This file is installed for every target, so it exits immediately on other
+# boards. Unit-specific values (GPON serial, PLOAM password / SLID) are read
+# from NVMEM or set with /usr/sbin/jiofiber-config.
+
+. /lib/functions.sh
+. /lib/functions/system.sh
+
+BOARD=$(board_name)
+case "$BOARD" in
+	jiofiber,jcow407) ;;
+	*) exit 0 ;;
+esac
+
+# --- LAN -----------------------------------------------------------------
+uci set network.lan.proto='static'
+uci set network.lan.ipaddr='192.168.1.1'
+uci set network.lan.netmask='255.255.255.0'
+uci -q delete network.lan.gateway
+uci -q delete network.lan.dns
+uci set dhcp.lan.ignore='0'
+uci set dhcp.lan.ra='server'
+uci set dhcp.lan.dhcpv6='server'
+
+# --- WAN: JioFiber IPoE on VLAN 1015 ------------------------------------
+uci set network.wan=interface
+uci set network.wan.device='pon0.1015'
+uci set network.wan.proto='dhcp'
+uci set network.wan.hostname='*'
+uci set network.wan.metric='10'
+
+uci set network.wan6=interface
+uci set network.wan6.device='pon0.1015'
+uci set network.wan6.proto='dhcpv6'
+uci set network.wan6.reqaddress='try'
+uci set network.wan6.reqprefix='auto'
+
+# Jio BRAS expects Option 60/61 built from the WAN MAC. pon0 is registered
+# by the xPON driver before uci-defaults runs, so derive them when possible.
+WAN_MAC=$(cat /sys/class/net/pon0/address 2>/dev/null)
+if [ -n "$WAN_MAC" ]; then
+	uci set network.wan.macaddr="$WAN_MAC"
+	uci set network.wan.vendorid="$WAN_MAC"
+	uci set network.wan.clientid="01$(echo "$WAN_MAC" | tr -d ':')"
+fi
+
+# --- xPON / OMCI identity -----------------------------------------------
+# The hardware GPON serial comes from the reservearea NVMEM cell
+# (0x14029c) in en7528_jiofiber.dtsi. The JioFiber unit identity is
+# completed by /usr/sbin/jiofiber-config native (or clone for a subscriber
+# router).
+uci set xpon.main.netdev='pon0'
+uci set xpon.main.vendor_id='SKYW'
+uci set xpon.main.equipment_id='ECONET'
+uci set xpon.main.hw_version='RP0101'
+uci set xpon.main.sw_version_0='JCOW407_R2.59.1'
+uci set xpon.main.sw_version_1='JCOW407_R2.59.1'
+uci set xpon.main.omcc_version='0xA0'
+uci set xpon.main.olt_profile='nokia-alcl'
+uci set xpon.main.olt_profile_force='nokia-alcl'
+uci set xpon.main.omci_permissive='1'
+uci set xpon.main.dying_gasp='1'
+
+uci commit network
+uci commit dhcp
+uci commit xpon
+
+# Apply the identity without requiring a reboot. The agent also auto-applies
+# on UCI changes, so failure here is not fatal.
+xponctl apply >/dev/null 2>&1 || true
+
+exit 0
